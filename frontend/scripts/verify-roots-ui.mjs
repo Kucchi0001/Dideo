@@ -85,13 +85,17 @@ try {
     )
     btn?.click()
     await new Promise((r) => setTimeout(r, 1400))
-    const alert = document.querySelector('.border-\\[rgb\\(226_88_91_\\/_0\\.25\\)\\]')
-    return { ok: true, text: alert?.textContent?.trim().slice(0, 40) ?? '' }
+    // 添加失败的错误就地显示在输入行下方，不再走页面顶部的通用错误条
+    const box = document.getElementById('settings-media')
+    const msgs = [...box.querySelectorAll('p')]
+      .map((p) => p.textContent?.trim() ?? '')
+      .filter(Boolean)
+    return { ok: true, msgs }
   })
   check(
     '重复添加同一目录时界面显示错误',
-    (addResult.text ?? '').includes('重叠'),
-    addResult.text ?? '(无提示)',
+    (addResult.msgs ?? []).some((m) => m.includes('重叠') || m.includes('已在扫描列表')),
+    JSON.stringify(addResult.msgs ?? ['(无提示)']),
   )
   await page.close()
 
