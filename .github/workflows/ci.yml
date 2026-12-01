@@ -31,6 +31,13 @@ jobs:
 
       # 测试脚本里写死了 /videos 与 /videos2（多目录语义），
       # 在 runner 上建同样名字的目录，避免为了 CI 去改断言。
+      # ubuntu-latest 不再预装 ffmpeg（exit 127 就是它）
+      - name: 安装 ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | head -1
+
       - name: 准备两个视频目录
         run: |
           sudo mkdir -p /videos/clips /videos/movies /videos2/shows
@@ -85,7 +92,11 @@ jobs:
 
       - name: 失败时输出后端日志
         if: failure()
-        run: cat "${{ runner.temp }}/backend.log"
+        run: |
+          echo '--- backend.log ---'
+          cat "${{ runner.temp }}/backend.log" 2>/dev/null || echo '(日志文件不存在，说明服务没起来)'
+          echo '--- 目录内容 ---'
+          find /videos /videos2 -maxdepth 2 2>/dev/null || true
 
   # ── 前端：构建 + 浏览器交互断言 ───────────────────────────────
   frontend:
@@ -123,6 +134,12 @@ jobs:
         run: |
           cd frontend
           npm run build
+
+      - name: 安装 ffmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -hide_banner -version | head -1
 
       - name: 准备视频目录
         run: |
@@ -176,7 +193,11 @@ jobs:
 
       - name: 失败时输出后端日志
         if: failure()
-        run: cat "${{ runner.temp }}/backend.log"
+        run: |
+          echo '--- backend.log ---'
+          cat "${{ runner.temp }}/backend.log" 2>/dev/null || echo '(日志文件不存在，说明服务没起来)'
+          echo '--- 目录内容 ---'
+          find /videos /videos2 -maxdepth 2 2>/dev/null || true
 
   # ── 镜像：只在 main 上验证 Dockerfile 仍可构建 ────────────────
   docker:
