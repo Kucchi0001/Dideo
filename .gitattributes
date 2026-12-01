@@ -1,0 +1,22 @@
+# 统一换行符：所有文本文件在仓库里一律 LF
+# 否则 Windows 提交会把换行改成 CRLF，Docker 里跑脚本、diff 都会出问题
+* text=auto eol=lf
+
+# 二进制：不做任何转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.woff2 binary
+*.mp4 binary
+*.mkv binary
+*.avi binary
+*.mov binary
+*.sqlite3 binary
+
+# Windows 专用脚本保留 CRLF
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
