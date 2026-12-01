@@ -199,27 +199,41 @@ jobs:
           echo '--- 目录内容 ---'
           find /videos /videos2 -maxdepth 2 2>/dev/null || true
 
-  # ── 镜像：只在 main 上验证 Dockerfile 仍可构建 ────────────────
+  # ── 镜像：main 上构建并推送到 GHCR，再从 GHCR 拉回来冒烟 ──────
   docker:
-    name: 镜像构建
+    name: 镜像构建与发布
     runs-on: ubuntu-latest
     timeout-minutes: 30
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
 
-      - name: 构建
+      - name: 登录 GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 构建并推送
         uses: docker/build-push-action@v6
         with:
           context: .
-          push: false
-          load: true
-          tags: dideo:ci
+          push: true
+          tags: |
+            ghcr.io/kucchi0001/dideo:0.1.0
+            ghcr.io/kucchi0001/dideo:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      - name: 从 GHCR 拉回（验证真的可以拉到）
+        run: docker pull ghcr.io/kucchi0001/dideo:0.1.0
 
       - name: 准备空目录（镜像冒烟只验证服务能起，不需要真视频）
         run: mkdir -p "${{ runner.temp }}/videos"
@@ -229,19 +243,19 @@ jobs:
           set -e
           docker run -d --name ci-dideo -p 2400:8000 \
             -v "${{ runner.temp }}/videos:/videos:ro" \
-            -e PVS_VIDEO_ROOTS=/videos dideo:ci
+            -e PVS_VIDEO_ROOTS=/videos ghcr.io/kucchi0001/dideo:0.1.0
           for i in $(seq 1 40); do
             curl -fsS http://127.0.0.1:2400/health > /dev/null 2>&1 && break
             sleep 1
           done
           curl -fsS http://127.0.0.1:2400/health
           echo '--- 许可标志 ---'
-          docker run --rm --entrypoint ffmpeg dideo:ci -hide_banner -buildconf \
+          docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:0.1.0 -hide_banner -buildconf \
             | grep -oE 'enable-(gpl|version3)' | sort -u
-          if docker run --rm --entrypoint ffmpeg dideo:ci -hide_banner -buildconf | grep -q 'enable-gpl'; then
+          if docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:0.1.0 -hide_banner -buildconf | grep -q 'enable-gpl'; then
             echo "::error::镜像里出现了 GPL 构建的 ffmpeg"
             exit 1
           fi
           echo '--- 许可证文件 ---'
-          docker run --rm --entrypoint sh dideo:ci -c 'ls -la /app/LICENSE /app/THIRD-PARTY-NOTICES.md'
+          docker run --rm --entrypoint sh ghcr.io/kucchi0001/dideo:0.1.0 -c 'ls -la /app/LICENSE /app/THIRD-PARTY-NOTICES.md'
           docker rm -f ci-dideo
