@@ -86,10 +86,24 @@ try {
     const stage = document.querySelector('.stage')
     const vids = () => [...document.querySelectorAll('video')]
     const playingNow = () => vids().some((v) => !v.paused)
+
+    // 把播放位置拉回开头：测试素材很短，跑到这里可能已经播完，
+    // 播完状态下 play() 会立刻再次 ended，看起来像"点击无效"。
+    const rewind = () => {
+      for (const v of vids()) {
+        if (v.duration && Number.isFinite(v.duration) && v.currentTime > v.duration - 0.5) {
+          v.currentTime = 0
+        }
+      }
+    }
+    rewind()
+    await new Promise((r) => setTimeout(r, 150))
+
     const before = playingNow()
     stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 700, clientY: 300 }))
     await new Promise((r) => setTimeout(r, 700))
     const afterFirst = playingNow()
+    rewind()
     stage?.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 700, clientY: 300 }))
     await new Promise((r) => setTimeout(r, 700))
     const afterSecond = playingNow()

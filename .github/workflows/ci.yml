@@ -48,7 +48,7 @@ jobs:
           set -e
           ff() {
             ffmpeg -hide_banner -loglevel error -y \
-              -f lavfi -i "testsrc=size=$1:rate=24" -t 3 -pix_fmt yuv420p "$2"
+              -f lavfi -i "testsrc=size=$1:rate=24" -t 8 -pix_fmt yuv420p "$2"
           }
           ff 1080x1920 /videos/portrait.mp4
           ff 1920x1080 /videos/landscape.mp4
@@ -147,7 +147,7 @@ jobs:
           sudo chown -R "$USER" /videos /videos2
           ff() {
             ffmpeg -hide_banner -loglevel error -y \
-              -f lavfi -i "testsrc=size=$1:rate=24" -t 3 -pix_fmt yuv420p "$2"
+              -f lavfi -i "testsrc=size=$1:rate=24" -t 8 -pix_fmt yuv420p "$2"
           }
           ff 1080x1920 /videos/portrait.mp4
           ff 1920x1080 /videos/landscape.mp4
