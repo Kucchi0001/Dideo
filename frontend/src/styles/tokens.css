@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* ══════════════════════════════════════════════════════════════
+   设计令牌 —— 全站唯一来源（docs/05-design-system.md）
+   组件内禁止出现十六进制字面量，只能用这里的 token。
+   ══════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ── 背景 6 级：由深到浅，深度只靠色差，不靠阴影 ─────────── */
+  --color-void: #050506;
+  --color-base: #08080a;
+  --color-raised: #0e0e11;
+  --color-overlay: #141418;
+  --color-float: #1a1a1f;
+  --color-inset: #0b0b0e;
+
+  /* ── 文本 4 级：暖白，绝不用纯白 ────────────────────────── */
+  --color-fg: #f2f0ec;
+  --color-fg-dim: #a8a5a0;
+  --color-fg-mute: #6e6b67;
+  --color-fg-off: #46443f;
+  --color-fg-inv: #08080a;
+
+  /* ── 描边 3 级 ──────────────────────────────────────────── */
+  --color-line-soft: rgb(255 255 255 / 5.5%);
+  --color-line: rgb(255 255 255 / 9.5%);
+  --color-line-hard: rgb(255 255 255 / 16%);
+
+  /* ── 强调：全站唯一一个强调色，面积不超过 3% ─────────────── */
+  --color-accent: #e8a33d;
+  --color-accent-hi: #f2b455;
+  --color-accent-lo: #d6902c;
+
+  /* ── 状态 ──────────────────────────────────────────────── */
+  --color-ok: #5fbf8a;
+  --color-warn: #e8a33d;
+  --color-danger: #e2585b;
+  --color-info: #6e9be8;
+
+  /* ── 字体 ──────────────────────────────────────────────── */
+  --font-sans:
+    "Inter var", "Inter", -apple-system, "Segoe UI Variable Text", "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans SC",
+    system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Mono", Consolas,
+    monospace;
+  --font-display:
+    "Instrument Serif", "Songti SC", "Source Han Serif SC", Georgia, serif;
+
+  /* ── 字号 ──────────────────────────────────────────────── */
+  --text-display: 40px;
+  --text-display--line-height: 1.12;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 500;
+
+  --text-h1: 28px;
+  --text-h1--line-height: 1.22;
+  --text-h1--letter-spacing: -0.018em;
+  --text-h1--font-weight: 500;
+
+  --text-h2: 21px;
+  --text-h2--line-height: 1.32;
+  --text-h2--letter-spacing: -0.012em;
+  --text-h2--font-weight: 500;
+
+  --text-h3: 17px;
+  --text-h3--line-height: 1.42;
+  --text-h3--letter-spacing: -0.006em;
+  --text-h3--font-weight: 500;
+
+  --text-body: 15px;
+  --text-body--line-height: 1.6;
+
+  --text-sm: 13.5px;
+  --text-sm--line-height: 1.55;
+
+  --text-xs: 12px;
+  --text-xs--line-height: 1.5;
+  --text-xs--letter-spacing: 0.008em;
+  --text-xs--font-weight: 500;
+
+  --text-micro: 11px;
+  --text-micro--line-height: 1.38;
+  --text-micro--letter-spacing: 0.032em;
+  --text-micro--font-weight: 500;
+
+  /* ── 圆角：同屏最多 3 种 ────────────────────────────────── */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+}
+
+:root {
+  /* ── 动效：只在状态变化处出现，无入场动画，无循环装饰 ─────── */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 340ms;
+  --dur-stage: 420ms;
+  --dur-backdrop: 600ms;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+
+  /* ── 模糊 ──────────────────────────────────────────────── */
+  --blur-scrim: 8px;
+  --blur-panel: 20px;
+  --blur-stage: 56px;
+  --blur-bg: 90px;
+
+  /* ── 阴影：只有弹层允许使用 ─────────────────────────────── */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: 0 4px 16px -2px rgb(0 0 0 / 0.5);
+  --shadow-3: 0 16px 48px -12px rgb(0 0 0 / 0.7);
+  --glow-focus: 0 0 0 3px rgb(232 163 61 / 0.28);
+
+  /* ── 安全区 ────────────────────────────────────────────── */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* ── 语义间距（组件内部只用这套） ────────────────────────── */
+  --gap-inline: 8px;
+  --gap-tight: 4px;
+  --pad-panel: 20px;
+  --pad-page: 32px;
+  --stack-section: 32px;
+  --stack-item: 12px;
+}

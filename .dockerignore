@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+.shots
+data
+dist
+videos
+videos2
+.git
+*.log
+**/__pycache__
+**/*.pyc
+.env

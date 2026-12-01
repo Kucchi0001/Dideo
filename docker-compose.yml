@@ -1,0 +1,36 @@
+services:
+  pvs:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: dideo:0.1.0
+    container_name: dideo
+    # 静态 ffmpeg 镜像里没有 tini，用 docker 的 init 负责转发信号
+    init: true
+    ports:
+      - "${PVS_PORT:-2400}:8000"
+    environment:
+      # 多个目录用逗号分隔；容器启动时每个都会被注册成一个扫描根
+      PVS_VIDEO_ROOTS: ${PVS_VIDEO_ROOTS:-/videos}
+      PVS_APP_PASSWORD: ${PVS_APP_PASSWORD:-}
+      PVS_MEDIA_WORKERS: ${PVS_MEDIA_WORKERS:-1}
+      PVS_SCAN_ON_START: ${PVS_SCAN_ON_START:-true}
+      PVS_LOG_LEVEL: ${PVS_LOG_LEVEL:-info}
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      # 每个视频目录都只读挂载：从物理上防止任何代码路径误删原始视频。
+      # 想加第三个目录：在这里加一行，并把路径追加到 PVS_VIDEO_ROOTS。
+      - ${VIDEO_DIR:-./videos}:/videos:ro
+      - ${VIDEO_DIR_2:-./videos2}:/videos2:ro
+      # 全部运行时可写数据：db / covers / cache / config / logs
+      - pvs-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  pvs-data:
