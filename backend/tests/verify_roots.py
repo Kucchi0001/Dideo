@@ -88,14 +88,17 @@ _, after = call("/api/scan/roots")
 second_after = next(r for r in after["items"] if r["id"] == second["id"])
 check("停用状态已持久化", second_after["enabled"] is False)
 
-# ── 5. 目录重叠会被拒绝 ────────────────────────────────
-code, body = call("/api/scan/roots", "POST", {"path": "/videos/clips"})
-overlap_code = body.get("error", {}).get("code") if isinstance(body, dict) else None
-check("子目录重叠被拒绝", code == 409 and overlap_code == "ROOT_OVERLAP", f"HTTP {code} {overlap_code}")
-
+# ── 5. 完全相同的路径会被拒绝 ──────────────────────────
 code2, body2 = call("/api/scan/roots", "POST", {"path": "/videos"})
 dup_code = body2.get("error", {}).get("code") if isinstance(body2, dict) else None
-check("完全相同的目录被拒绝", code2 == 409, f"HTTP {code2} {dup_code}")
+check("完全相同的目录被拒绝", code2 == 409 and dup_code == "ROOT_OVERLAP", f"HTTP {code2} {dup_code}")
+
+# ── 5b. 父子目录允许共存（白名单根下加子目录是最常见用法）──
+code, body = call("/api/scan/roots", "POST", {"path": "/videos/clips"})
+check("父子目录允许共存", code in (200, 201), f"HTTP {code}")
+if isinstance(body, dict) and body.get("id"):
+    # 收尾：把它删掉，避免影响后续断言
+    call(f"/api/scan/roots/{body['id']}?confirm=true", "DELETE")
 
 # ── 6. 白名单之外的路径被拒绝 ──────────────────────────
 code3, body3 = call("/api/scan/roots", "POST", {"path": "/etc"})

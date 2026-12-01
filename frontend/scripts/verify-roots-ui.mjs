@@ -77,7 +77,7 @@ try {
     const input = document.querySelector('#settings-media input')
     if (!input) return { ok: false, reason: 'no input' }
     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
-    setter.call(input, '/videos/clips')
+    setter.call(input, '/videos')
     input.dispatchEvent(new Event('input', { bubbles: true }))
     await new Promise((r) => setTimeout(r, 300))
     const btn = [...document.querySelectorAll('#settings-media button')].find(
@@ -89,7 +89,7 @@ try {
     return { ok: true, text: alert?.textContent?.trim().slice(0, 40) ?? '' }
   })
   check(
-    '添加重叠目录时界面显示错误',
+    '重复添加同一目录时界面显示错误',
     (addResult.text ?? '').includes('重叠'),
     addResult.text ?? '(无提示)',
   )
