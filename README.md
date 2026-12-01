@@ -23,11 +23,16 @@
 
 ## 快速开始（Docker）
 
+**用预构建镜像（推荐）**
+
 ```bash
 cp .env.example .env
 # 编辑 .env：VIDEO_DIR 指向你的视频目录；公网部署务必设置 PVS_APP_PASSWORD
-docker compose up -d --build
+docker compose up -d
 ```
+
+镜像在 `ghcr.io/kucchi0001/dideo:0.1.0`，会自动拉取。`docker-compose.yml` 默认用这个地址；
+如果从源码构建，跑 `docker compose build` 再 `up`。
 
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
 要换：改 `.env` 里的 `PVS_PORT`，然后 `docker compose up -d`。
