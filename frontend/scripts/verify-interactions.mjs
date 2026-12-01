@@ -95,12 +95,18 @@ try {
     const afterSecond = playingNow()
     return { before, afterFirst, afterSecond }
   })
+  // 不假设"进入页面时正在播放"：测试素材很短，加载完可能已经播完。
+  // 断言的是「点击让状态翻转」，这才是这个交互的定义。
   check(
-    '单击舞台暂停',
-    clickToggle.before === true && clickToggle.afterFirst === false,
+    '单击舞台切换播放状态',
+    clickToggle.before !== clickToggle.afterFirst,
     JSON.stringify(clickToggle),
   )
-  check('再单击恢复播放', clickToggle.afterSecond === true, JSON.stringify(clickToggle))
+  check(
+    '再单击切回原状态',
+    clickToggle.afterFirst !== clickToggle.afterSecond,
+    JSON.stringify(clickToggle),
+  )
   await page.close()
 
   /* ── 3. 播放页控制条可用 ─────────────────────────── */
