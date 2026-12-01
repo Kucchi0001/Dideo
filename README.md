@@ -52,7 +52,7 @@ services:
       - "2400:8000"
     environment:
       PVS_VIDEO_ROOTS: /videos
-      PVS_APP_PASSWORD: "change-me"
+      PVS_APP_PASSWORD: ""
       PVS_MEDIA_WORKERS: "1"
       TZ: Asia/Shanghai
     volumes:
@@ -60,11 +60,11 @@ services:
       - /path/to/dideo-data:/data
 ```
 
-只改两处：
+要改的三处：
 
 | 位置 | 改成 |
 |---|---|
-| `PVS_APP_PASSWORD` | 你自己的访问口令 |
+| `PVS_APP_PASSWORD` | 你的访问口令。**留空=任何人可访问**，只有内网自用才这样 |
 | `/path/to/your/videos` | 宿主机上的视频目录（**保留 `:ro`**，只读挂载防止误删原片） |
 | `/path/to/dideo-data` | 宿主机上存数据库与封面的目录 |
 
