@@ -37,6 +37,49 @@ docker compose up -d
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
 要换：改 `.env` 里的 `PVS_PORT`，然后 `docker compose up -d`。
 
+### 最简 compose（可直接复制）
+
+镜像在 `ghcr.io`，无需预先导入 tar。面板（1Panel / 群晖 / Portainer）里新建编排时粘这一份：
+
+```yaml
+services:
+  dideo:
+    image: ghcr.io/kucchi0001/dideo:0.1.0
+    container_name: dideo
+    init: true
+    restart: unless-stopped
+    ports:
+      - "2400:8000"
+    environment:
+      PVS_VIDEO_ROOTS: /videos
+      PVS_APP_PASSWORD: "change-me"
+      PVS_MEDIA_WORKERS: "1"
+      TZ: Asia/Shanghai
+    volumes:
+      - /path/to/your/videos:/videos:ro
+      - /path/to/dideo-data:/data
+```
+
+只改两处：
+
+| 位置 | 改成 |
+|---|---|
+| `PVS_APP_PASSWORD` | 你自己的访问口令 |
+| `/path/to/your/videos` | 宿主机上的视频目录（**保留 `:ro`**，只读挂载防止误删原片） |
+| `/path/to/dideo-data` | 宿主机上存数据库与封面的目录 |
+
+`ports` 左边是宿主机端口，右边 `8000` 是容器内部端口，别写反。
+
+### 从源码构建
+
+```bash
+git clone https://github.com/Kucchi0001/Dideo.git
+cd Dideo
+cp .env.example .env
+docker compose build
+docker compose up -d
+```
+
 首次启动会自动扫描：**阶段 A 只建索引（秒级到分钟级），此时列表已可用**；阶段 B 在后台用 ffprobe + ffmpeg 生成元信息与封面，滚动仓库页时可见的卡片会被优先处理。
 
 常用命令：
