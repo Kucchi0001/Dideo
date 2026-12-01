@@ -1,5 +1,7 @@
 # Dideo
 
+[![CI](https://github.com/Kucchi0001/Dideo/actions/workflows/ci.yml/badge.svg)](https://github.com/Kucchi0001/Dideo/actions/workflows/ci.yml)
+
 <p align="center"><img src="frontend/public/brand/logo-full.png" width="280" alt="Dideo" /></p>
 
 个人自部署视频仓库 + 沉浸式随机视频流。单用户、单机、单容器。
