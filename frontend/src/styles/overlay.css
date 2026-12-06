@@ -77,22 +77,115 @@
 
 @media (min-width: 1024px) {
   .stage-overlay-title {
-    font-size: 23px;
+    font-size: 25px;
     letter-spacing: -0.012em;
   }
 
   .stage-overlay-meta {
-    font-size: 12.5px;
+    font-size: 13px;
+  }
+
+  .stage-overlay-index {
+    font-size: 11.5px;
   }
 
   .stage-overlay {
-    gap: 18px;
+    gap: 20px;
   }
 }
 
 @media (min-width: 1440px) {
   .stage-overlay-title {
-    font-size: 27px;
+    font-size: 29px;
     letter-spacing: -0.016em;
+  }
+
+  .stage-overlay-meta {
+    font-size: 13.5px;
+  }
+}
+
+/* ── 桌面指针下的控制条：整体放大约一档 ──────────────────────
+   只作用于播放页的 .stage-controls，不动设置页 / 仓库页的按钮。
+   触控设备已有独立的放大规则（touch.css），这里限定 pointer: fine。 */
+@media (pointer: fine) and (min-width: 1024px) {
+  .stage-controls {
+    gap: 7px;
+  }
+
+  .stage-controls .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .stage-controls .icon-btn svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .stage-controls .num {
+    font-size: 12.5px;
+    margin-left: 6px;
+  }
+
+  /* 进度条稍微加粗，和放大的控制条成比例 */
+  .stage-overlay .slider {
+    height: 4px;
+  }
+
+  .stage-overlay .slider-knob {
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+  }
+
+  .stage-overlay .slider:hover .slider-knob,
+  .stage-overlay .slider[data-scrubbing="true"] .slider-knob {
+    transform: translateY(-50%) scale(1);
+  }
+}
+/* ══════════════ 暂停指示 ══════════════
+   舞台正中的半透明播放标记。只在暂停时出现，点击穿透到舞台
+   （点它等于点画面，由 onStageClick 统一处理）。 */
+.stage-paused {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.stage-paused[data-visible='true'] {
+  opacity: 1;
+}
+
+.stage-paused-mark {
+  display: grid;
+  place-items: center;
+  width: clamp(56px, 6.4vw, 82px);
+  height: clamp(56px, 6.4vw, 82px);
+  border-radius: 50%;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(8 8 10 / 0.38);
+  backdrop-filter: blur(10px);
+  color: rgb(255 255 255 / 0.92);
+  /* 图标本身稍微右移，视觉上光学居中 */
+  padding-left: 3px;
+  transform: scale(0.92);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.stage-paused[data-visible='true'] .stage-paused-mark {
+  transform: scale(1);
+}
+
+/* 触控设备上放大一点，隔着玻璃也能一眼看到 */
+@media (pointer: coarse) {
+  .stage-paused-mark {
+    width: 88px;
+    height: 88px;
   }
 }

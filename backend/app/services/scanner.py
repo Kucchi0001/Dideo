@@ -9,7 +9,7 @@ from pathlib import Path
 
 from app.db.migrate import utcnow
 from app.services.covers import cover_key
-from app.services.paths import is_video_file
+from app.services.paths import cover_path, is_video_file
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +35,8 @@ class ScanStats:
     restored: int = 0
     # 已被其他扫描目录收录、本次跳过不重复插入的文件数
     external: int = 0
+    # 文件已从磁盘消失、记录被删除的条数
+    removed: int = 0
     errors: list[str] = field(default_factory=list)
 
 
@@ -206,23 +208,40 @@ def scan_root(
                 on_progress(stats)
     flush()
 
+    # 文件已经不在磁盘上的记录：直接删除，不留「已失效」的占位。
+    # 索引的意义是反映磁盘现状，留着一堆点不开的占位格只会干扰浏览；
+    # 封面文件一并清掉，否则 data/covers 会无限增长。
     stale = [rel for rel in existing if rel not in seen]
     if stale:
+        purged_keys: list[str] = []
         conn.execute("BEGIN IMMEDIATE")
         try:
             for i in range(0, len(stale), 400):
                 chunk = stale[i : i + 400]
                 placeholders = ",".join("?" * len(chunk))
+                rows = conn.execute(
+                    f"SELECT cover_key FROM videos WHERE root_id=? AND rel_path IN ({placeholders})",
+                    (root_id, *chunk),
+                ).fetchall()
+                purged_keys.extend(r["cover_key"] for r in rows if r["cover_key"])
                 conn.execute(
-                    f"UPDATE videos SET status='missing', updated_at=?"
-                    f" WHERE root_id=? AND rel_path IN ({placeholders})",
-                    (now, root_id, *chunk),
+                    f"DELETE FROM videos WHERE root_id=? AND rel_path IN ({placeholders})",
+                    (root_id, *chunk),
                 )
             conn.execute("COMMIT")
         except Exception:
             conn.execute("ROLLBACK")
             raise
-        stats.missing = len(stale)
+
+        # 封面文件在事务外删：删文件不可回滚，放在事务里没有意义
+        for key in purged_keys:
+            try:
+                cover_path(key).unlink(missing_ok=True)
+            except Exception:
+                log.warning("封面删除失败：%s", key)
+
+        stats.removed = len(stale)
+        stats.missing = len(stale)  # 保留旧字段语义，供调用方统计"消失的文件数"
 
     conn.execute(
         "UPDATE scan_roots SET last_scan_at=? WHERE id=?", (now, root_id)

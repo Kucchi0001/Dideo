@@ -12,14 +12,14 @@ import { Input } from '@/ui/Input'
 import { CardSkeletonGrid } from '@/ui/Skeleton'
 import { EmptyState, ErrorState } from '@/ui/States'
 
-type Filter = 'all' | 'playable' | 'needsConvert' | 'missing'
+type Filter = 'all' | 'playable' | 'needsConvert'
 type Sort = NonNullable<VideoListParams['sort']>
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'all', label: '全部' },
   { key: 'playable', label: '可播放' },
   { key: 'needsConvert', label: '需转换' },
-  { key: 'missing', label: '已丢失' },
+
 ]
 
 const SORTS: Array<{ key: Sort; label: string }> = [
@@ -196,8 +196,6 @@ export function LibraryPage() {
     if (filter === 'playable') {
       base.status = 'ok'
       base.playable = true
-    } else if (filter === 'missing') {
-      base.status = 'missing'
     } else if (filter === 'needsConvert') {
       // 后端没有 playable=no_browser 的筛选位，拉回 ok 集合后在前端过滤
       base.status = 'ok'

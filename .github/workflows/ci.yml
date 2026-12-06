@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # 打 tag 时也要跑：镜像 tag 由 tag 名推导（v0.1.1 → 0.1.1）
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -204,7 +206,7 @@ jobs:
     name: 镜像构建与发布
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: read
       packages: write
@@ -221,19 +223,32 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: 推导镜像 tag
+        id: meta
+        run: |
+          # 打 tag 推送时用 tag 名（v0.1.1 → 0.1.1）；普通提交用 sha
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            VER="${GITHUB_REF_NAME#v}"
+            echo "primary=${VER}" >> "$GITHUB_OUTPUT"
+            echo "extra=ghcr.io/kucchi0001/dideo:latest" >> "$GITHUB_OUTPUT"
+          else
+            echo "primary=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "extra=" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 构建并推送
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/kucchi0001/dideo:0.1.0
-            ghcr.io/kucchi0001/dideo:latest
+            ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }}
+            ${{ steps.meta.outputs.extra }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: 从 GHCR 拉回（验证真的可以拉到）
-        run: docker pull ghcr.io/kucchi0001/dideo:0.1.0
+        run: docker pull ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }}
 
       - name: 准备空目录（镜像冒烟只验证服务能起，不需要真视频）
         run: mkdir -p "${{ runner.temp }}/videos"
@@ -243,19 +258,19 @@ jobs:
           set -e
           docker run -d --name ci-dideo -p 2400:8000 \
             -v "${{ runner.temp }}/videos:/videos:ro" \
-            -e PVS_VIDEO_ROOTS=/videos ghcr.io/kucchi0001/dideo:0.1.0
+            -e PVS_VIDEO_ROOTS=/videos ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }}
           for i in $(seq 1 40); do
             curl -fsS http://127.0.0.1:2400/health > /dev/null 2>&1 && break
             sleep 1
           done
           curl -fsS http://127.0.0.1:2400/health
           echo '--- 许可标志 ---'
-          docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:0.1.0 -hide_banner -buildconf \
+          docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }} -hide_banner -buildconf \
             | grep -oE 'enable-(gpl|version3)' | sort -u
-          if docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:0.1.0 -hide_banner -buildconf | grep -q 'enable-gpl'; then
+          if docker run --rm --entrypoint ffmpeg ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }} -hide_banner -buildconf | grep -q 'enable-gpl'; then
             echo "::error::镜像里出现了 GPL 构建的 ffmpeg"
             exit 1
           fi
           echo '--- 许可证文件 ---'
-          docker run --rm --entrypoint sh ghcr.io/kucchi0001/dideo:0.1.0 -c 'ls -la /app/LICENSE /app/THIRD-PARTY-NOTICES.md'
+          docker run --rm --entrypoint sh ghcr.io/kucchi0001/dideo:${{ steps.meta.outputs.primary }} -c 'ls -la /app/LICENSE /app/THIRD-PARTY-NOTICES.md'
           docker rm -f ci-dideo

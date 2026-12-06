@@ -67,3 +67,22 @@ export function formatRelative(iso: string | null): string {
   if (day < 30) return `${day} 天前`
   return new Date(iso).toLocaleDateString('zh-CN')
 }
+/**
+ * 精确到百分之一秒的时长，用于拖动进度条时的时间提示。
+ *
+ * 逐帧定位需要看到小数位：24fps 下一帧是 41ms，只显示到秒根本对不准。
+ * 超过一小时的素材用 h:mm:ss.dd。
+ */
+export function formatPrecise(seconds: number | null): string {
+  if (seconds === null || !Number.isFinite(seconds) || seconds < 0) return '0:00.00'
+  const cs = Math.floor((seconds % 1) * 100)
+  const total = Math.floor(seconds)
+  const s = total % 60
+  const m = Math.floor(total / 60) % 60
+  const h = Math.floor(total / 3600)
+  const csText = String(cs).padStart(2, '0')
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${csText}`
+  }
+  return `${m}:${String(s).padStart(2, '0')}.${csText}`
+}

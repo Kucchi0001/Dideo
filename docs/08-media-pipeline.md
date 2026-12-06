@@ -355,7 +355,7 @@ NAS 与 VPS 同时覆盖，镜像必须双架构：
 ```bash
 docker buildx build \
   --platform linux/amd64,linux/arm64 \
-  -t pvs:0.1.0 --push .
+  -t pvs:0.1.1 --push .
 ```
 
 | 层 | amd64 | arm64 |

@@ -1,0 +1,223 @@
+/* ══════════════════════════════════════════════════════════════════
+   触控层（Touch First）
+
+   判断依据是 **输入精度** 而不是屏幕宽度：
+
+     @media (pointer: coarse)  ← 手指、笔
+     @media (pointer: fine)    ← 鼠标、触控板
+
+   一台 1024px 宽的 iPad 和一台 1024px 宽的笔记本，宽度相同但需要完全
+   不同的目标尺寸。只按 min-width 分档，平板会拿到桌面布局：36px 的按钮、
+   3px 高的进度条 —— 那些尺寸是给一个像素宽的鼠标指针写的。
+
+   下限取 44×44 CSS px（Apple HIG / WCAG 2.5.5 AAA），Material 用 48。
+
+   这一层只放大「命中区」，不改变视觉密度：能加 padding 的加 padding，
+   能用伪元素撑的撑伪元素，不把图标本身撑大。
+   ══════════════════════════════════════════════════════════════════ */
+
+@media (pointer: coarse) {
+  /* ── 图标按钮 36 → 48 ───────────────────────────────────────── */
+  .icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  /* 相邻按钮之间留出误触间隙 */
+  .stage-overlay-controls {
+    gap: 10px;
+  }
+
+  /* ── 进度条：视觉仍是细线，命中区撑到 44 ─────────────────────── */
+  /* 直接加高 .slider 会把整条轨道画粗，所以轨道改由 ::before 绘制，
+     元素自身变成一块透明的 44px 高可点区域。 */
+  .slider {
+    height: 44px;
+    background: transparent;
+  }
+
+  .slider::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 4px;
+    margin-top: -2px;
+    border-radius: var(--radius-full, 999px);
+    background: rgb(255 255 255 / 0.2);
+  }
+
+  .slider-fill {
+    top: 50%;
+    bottom: auto;
+    height: 4px;
+    margin-top: -2px;
+  }
+
+  /* 触控设备没有 hover，knob 必须常驻且足够大，否则不知道拖到哪 */
+  .slider-knob {
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    transform: translateY(-50%) scale(1);
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.5);
+  }
+
+  .slider[data-scrubbing='true'] {
+    height: 44px;
+  }
+
+  /* ── 筛选 chip 28 → 44 ─────────────────────────────────────── */
+  /* min-width 是必要的：预加载数量那种单字符 chip 只靠 padding
+     撑不到 44，手指点起来还是会偏。 */
+  .chip {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    font-size: var(--text-sm);
+  }
+
+  /* ── 输入框 38 → 48 ────────────────────────────────────────── */
+  .input {
+    height: 48px;
+    font-size: 15px;
+  }
+
+  /* ── 通用按钮：保证最小命中高度 ─────────────────────────────── */
+  .btn {
+    min-height: 48px;
+    padding-inline: 18px;
+  }
+
+  /* sm 也要到 44，否则设置页那一排「扫描 / 停用 / 移除」还是按不准 */
+  .btn-sm {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+
+  /* ── T3 图标轨：40 → 52（图标本身不放大，只放大可点区域）────── */
+  .nav-item {
+    min-height: 48px;
+  }
+
+  @media (min-width: 1024px) and (max-height: 1439px) {
+    .nav-item {
+      width: 52px;
+      height: 52px;
+      padding: 0;
+    }
+
+    .nav-shell {
+      padding-inline: 8px;
+    }
+  }
+
+  /* ── 卡片上的移除按钮：触控设备永远没有 hover ───────────────── */
+  /* 桌面靠 :hover 显形，手指点不出来，所以必须常驻。
+     但常驻不等于抢眼：背景压到 0.42、图标用次要色，
+     视觉重量降下来，命中区仍是完整的 44×44。 */
+  .video-card-remove {
+    opacity: 1;
+    width: 44px;
+    height: 44px;
+    top: 6px;
+    right: 6px;
+    border-radius: var(--radius-sm);
+    border-color: transparent;
+    background: rgb(8 8 10 / 0.42);
+    color: var(--color-fg-mute);
+    backdrop-filter: blur(8px);
+  }
+
+  .video-card-remove svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .video-card-remove:active {
+    background: rgb(226 88 91 / 0.35);
+    color: var(--color-fg);
+  }
+
+  /* ── 设置页开关：50×44 的命中区，轨道 34 高 ─────────────────── */
+  /* 直接加高 .switch 会把轨道一起拉粗，所以轨道改用 ::before 画，
+     元素自身变成一块高清的透明可点区域。 */
+  .switch {
+    width: 56px;
+    height: 44px;
+    border: none;
+    background: transparent;
+  }
+
+  .switch::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    right: 3px;
+    top: 50%;
+    height: 30px;
+    margin-top: -15px;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: rgb(255 255 255 / 0.07);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .switch[data-checked='true']::before {
+    background: var(--color-accent);
+    border-color: rgb(232 163 61 / 0.55);
+  }
+
+  .switch-knob {
+    left: 7px;
+    width: 22px;
+    height: 22px;
+  }
+
+  .switch[data-checked='true'] .switch-knob {
+    left: 27px;
+  }
+
+  /* ── 设置页左侧锚点导航 ─────────────────────────────────────── */
+  .settings-nav-item {
+    min-height: 44px;
+    padding-block: 10px;
+  }
+
+  /* ── 让可滚动区域带上 iPad 底部手势条的留白 ─────────────────── */
+  .stage-overlay {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+
+  .tab-bar {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* ── 触控设备上取消 hover 才有意义的动效 ───────────────────────
+   手指点下去不会有 hover 态，残留的 hover 样式只会让第一次点击
+   看起来像"没反应"（实际是 hover 先触发、点击后立刻消失）。 */
+@media (hover: none) {
+  .video-card:hover .video-card-remove {
+    opacity: 1;
+  }
+
+  /* 按钮按下时给即时反馈，替代 hover */
+  .icon-btn:active,
+  .btn:active,
+  .chip:active,
+  .nav-item:active {
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+/* ── 手感微调：触控滚动不要有惯性错位 ─────────────────────────── */
+@media (pointer: coarse) {
+  .settings-layout,
+  .page-scroll {
+    -webkit-overflow-scrolling: touch;
+  }
+}

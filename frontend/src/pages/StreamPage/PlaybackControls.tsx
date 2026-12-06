@@ -13,6 +13,8 @@ export interface PlaybackControlsProps {
   onTogglePlay: () => void
   onToggleMute: () => void
   onSeek: (pct: number) => void
+  onScrubStart?: () => void
+  onScrub?: (pct: number) => void
   onPrev: () => void
   onNext: () => void
   canPrev: boolean
@@ -30,6 +32,8 @@ export function PlaybackControls({
   onTogglePlay,
   onToggleMute,
   onSeek,
+  onScrubStart,
+  onScrub,
   onPrev,
   onNext,
   canPrev,
@@ -40,12 +44,15 @@ export function PlaybackControls({
     <div className={cn('flex flex-col', inline ? 'gap-2.5' : 'gap-2')}>
       <Slider
         value={progress}
+        duration={duration ?? undefined}
+        onScrubStart={onScrubStart}
+        onScrub={onScrub}
         onScrubEnd={onSeek}
         ariaLabel="播放进度"
         className="group/slider"
       />
 
-      <div className="flex items-center gap-1">
+      <div className="stage-controls flex items-center gap-1">
         <IconButton
           label={playing ? '暂停' : '播放'}
           large={inline}

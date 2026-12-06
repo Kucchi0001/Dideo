@@ -111,13 +111,41 @@ export function useVideoPool() {
     [each],
   )
 
-  const seek = useCallback((seconds: number) => {
-    const el = refs.current[0]
-    const target = [0, 1, 2].map((s) => refs.current[s]).find((v) => v && !v.paused)
-    const player = target ?? el
+  /**
+   * 跳到指定秒数。
+   *
+   * 显式传 slot 是必要的：拖动进度条时会先暂停，此时没有任何元素是
+   * "正在播放"的，靠 !paused 反查会拿到错误的槽。
+   *
+   * 精度：直接写 currentTime 浮点值，浏览器会 seek 到包含该时间戳的
+   * 那一帧（Chrome / Safari 都是 frame-accurate seeking）。
+   */
+  const seek = useCallback((seconds: number, slot?: number) => {
+    const player =
+      slot !== undefined
+        ? refs.current[slot]
+        : ([0, 1, 2].map((s) => refs.current[s]).find((v) => v && !v.paused) ??
+          refs.current[0])
     if (!player) return
-    const max = Number.isFinite(player.duration) ? player.duration : seconds
-    player.currentTime = Math.max(0, Math.min(seconds, max))
+    const dur = Number.isFinite(player.duration) ? player.duration : 0
+
+    /* 关键：不要精确 seek 到 duration。
+       正好落在末尾会立刻触发 ended，进而触发「播完自动下一条」——
+       用户只是想看最后一帧，却被切到了下一个视频。
+       留半帧的余量。 */
+    const guard = dur > 0.3 ? Math.min(0.05, dur * 0.01) : 0
+    const max = dur > 0 ? dur - guard : seconds
+    const target = Math.max(0, Math.min(seconds, max))
+    if (!Number.isFinite(target)) return
+
+    try {
+      /* 一次赋值到位。不要"先设 0 再设目标"——两次连续 seek 会互相
+         打断，浏览器最终可能两次都丢掉，表现就是 ended 之后彻底拖不动。
+         赋非末尾值本身就会清除 ended 状态（已实测）。 */
+      player.currentTime = target
+    } catch {
+      /* 元数据尚未就绪时可能抛错，忽略 */
+    }
   }, [])
 
   const handlers = useMemo(

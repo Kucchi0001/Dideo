@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, FileWarning, Loader2, VolumeX } from 'lucide-react'
+import { AlertTriangle, FileWarning, Loader2, Play, VolumeX } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { Backdrop } from '@/ui/Backdrop'
 import { Button } from '@/ui/Button'
@@ -87,10 +87,13 @@ export function StreamPage() {
     pool.setVolume(playback.volume)
   }, [playback.volume]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  /* 音频解锁：浏览器禁止有声自动播放，首次交互后放开 */
+  /* 首次交互后重试播放。
+     这里**不**动 muted —— 浏览器只禁止「有声自动播放」，静音播放本来就
+     允许；用户点了任何东西之后重新 play() 也不会被拦截。
+     原来这里无条件 setMuted(false)，于是点一下「暂停」就把设置里的
+     默认静音一并解除了。 */
   useEffect(() => {
     const unlock = () => {
-      setMuted(false)
       setUnlockHint(false)
       void playExclusive(slotForEntry(trail.index))
     }
@@ -233,6 +236,60 @@ export function StreamPage() {
   const duration = state.duration || current?.duration || 0
   const progress = duration > 0 ? Math.min(100, (state.currentTime / duration) * 100) : 0
 
+  /* ── 拖动进度条 ────────────────────────────────────────────────
+     开始拖动先暂停：暂停状态下 seek 不必等待解码器重新排队，画面能立刻
+     跟到手指位置。松手时按拖动前的播放状态决定是否续播。
+     中间过程用 rAF 节流，避免一次拖动打出上百次 seek。 */
+  const scrubWasPlaying = useRef(false)
+  const scrubRaf = useRef<number | null>(null)
+  // 拖动期间忽略 ended：seek 到接近末尾时浏览器仍可能抛一次，
+  // 那不该被当成"这条播完了"而去切下一条。
+  const scrubbingRef = useRef(false)
+  const [isScrubbing, setIsScrubbing] = useState(false)
+
+  const scrubStart = useCallback(() => {
+    scrubbingRef.current = true
+    setIsScrubbing(true)
+    scrubWasPlaying.current = state.playing
+    pauseAll()
+  }, [state.playing, pauseAll])
+
+  const scrubTo = useCallback(
+    (pct: number) => {
+      if (scrubRaf.current !== null) cancelAnimationFrame(scrubRaf.current)
+      scrubRaf.current = requestAnimationFrame(() => {
+        scrubRaf.current = null
+        if (duration > 0) seek((pct / 100) * duration, activeSlot)
+      })
+    },
+    [duration, seek, activeSlot],
+  )
+
+  const scrubEnd = useCallback(
+    (pct: number) => {
+      if (scrubRaf.current !== null) {
+        cancelAnimationFrame(scrubRaf.current)
+        scrubRaf.current = null
+      }
+      if (duration > 0) seek((pct / 100) * duration, activeSlot)
+      // 松手后要等 seek 落定再决定是否续播，否则 play() 可能被 seek 打断，
+      // 表现就是"松手了但不播"。
+      const resume = scrubWasPlaying.current
+      window.setTimeout(() => {
+        scrubbingRef.current = false
+        setIsScrubbing(false)
+        if (resume) void playExclusive(activeSlot)
+      }, 60)
+    },
+    [duration, seek, activeSlot, playExclusive],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (scrubRaf.current !== null) cancelAnimationFrame(scrubRaf.current)
+    }
+  }, [])
+
   const controlsProps = {
     playing: state.playing,
     progress,
@@ -244,7 +301,9 @@ export function StreamPage() {
       else void playExclusive(activeSlot)
     },
     onToggleMute: () => setMuted(!state.muted),
-    onSeek: (pct: number) => seek((pct / 100) * duration),
+    onScrubStart: scrubStart,
+    onScrub: scrubTo,
+    onSeek: scrubEnd,
     onPrev: trail.retreat,
     onNext: trail.advance,
     canPrev: trail.index > 0,
@@ -353,6 +412,27 @@ export function StreamPage() {
               <Loader2 size={26} className="animate-spin text-fg-dim" strokeWidth={1.6} />
             </div>
           ) : null}
+
+          {/* 暂停指示：舞台中央的半透明播放标记。
+              拖动进度条时视频也是暂停的，但那是拖动的中间态，
+              用 isScrubbing 排除，否则整个拖动过程它都在闪。 */}
+          <div
+            className="stage-paused"
+            data-visible={
+              !state.playing &&
+              !state.buffering &&
+              !state.failed &&
+              !isScrubbing &&
+              current.status === 'ok'
+                ? 'true'
+                : undefined
+            }
+            aria-hidden
+          >
+            <span className="stage-paused-mark">
+              <Play size={26} strokeWidth={1.4} fill="currentColor" />
+            </span>
+          </div>
 
           {/* 音频解锁提示 */}
           {unlockHint && state.muted ? (

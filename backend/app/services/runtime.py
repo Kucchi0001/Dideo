@@ -195,10 +195,13 @@ class ScanRunner:
             media_queue.recover()
 
             changed = stats_added + stats_updated
-            if changed:
+            removed = stats_missing
+            if changed and removed:
+                summary = f"已索引 {changed} 条，{removed} 条因文件不存在已移除。"
+            elif changed:
                 summary = f"已索引 {changed} 条，可以开始浏览。封面会在后台陆续生成。"
-            elif stats_missing:
-                summary = f"没有新增文件，{stats_missing} 条已标记为失效。"
+            elif removed:
+                summary = f"{removed} 条记录的文件已不在磁盘上，已从库中移除。"
             else:
                 summary = "没有变化。"
             self._set(running=False, phase="finalizing", message=summary)
