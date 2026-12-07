@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: dideo:0.1.1
+    image: dideo:0.1.2
     container_name: dideo
     # 静态 ffmpeg 镜像里没有 tini，用 docker 的 init 负责转发信号
     init: true

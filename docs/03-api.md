@@ -446,7 +446,7 @@ Content-Length: 1048576
 
 ```jsonc
 {
-  "version": "0.1.1",
+  "version": "0.1.2",
   "apiVersion": 1,
   "apiVersionMin": 1,
   "uptimeSeconds": 86400,

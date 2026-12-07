@@ -35,15 +35,18 @@ export function StageOverlay({
   video,
   index,
   total,
+  visible,
   controls,
 }: {
   video: Video
   index: number
   total: number
+  /** 播放中默认隐藏；暂停、或交互后短暂显示时为 true */
+  visible: boolean
   controls: ReactNode
 }) {
   return (
-    <div className="stage-overlay">
+    <div className="stage-overlay" data-visible={visible ? 'true' : 'false'}>
       <div className="stage-overlay-head">
         <div className="flex items-center gap-2">
           <span className="stage-overlay-index">

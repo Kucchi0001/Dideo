@@ -31,7 +31,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-镜像在 `ghcr.io/kucchi0001/dideo:0.1.1`，会自动拉取。`docker-compose.yml` 默认用这个地址；
+镜像在 `ghcr.io/kucchi0001/dideo:0.1.2`，会自动拉取。`docker-compose.yml` 默认用这个地址；
 如果从源码构建，跑 `docker compose build` 再 `up`。
 
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
@@ -44,7 +44,7 @@ docker compose up -d
 ```yaml
 services:
   dideo:
-    image: ghcr.io/kucchi0001/dideo:0.1.1
+    image: ghcr.io/kucchi0001/dideo:0.1.2
     container_name: dideo
     init: true
     restart: unless-stopped

@@ -40,6 +40,54 @@ export function StreamPage() {
   const current = trail.current
   const activeSlot = slotForEntry(trail.index)
 
+  /* ── UI 自动隐藏 ────────────────────────────────────────────
+     默认不显示：播放中只留画面，进度条与信息全部隐藏。
+     暂停 → 恒定显示；播放中 → 交互后短暂显示再隐去。
+     触摸/滑动切条时立即隐藏，不留残影。 */
+  const [uiVisible, setUiVisible] = useState(false)
+  // 区分「用户按了暂停」和「切换到新视频时那一瞬间的 loading」。
+  // 后者也会让 state.playing 变 false，但绝不该弹出 UI。
+  const [userPaused, setUserPaused] = useState(false)
+  const uiTimer = useRef<number | null>(null)
+
+  const clearUiTimer = useCallback(() => {
+    if (uiTimer.current !== null) {
+      window.clearTimeout(uiTimer.current)
+      uiTimer.current = null
+    }
+  }, [])
+
+  const showUi = useCallback(
+    (holdMs = 0) => {
+      setUiVisible(true)
+      clearUiTimer()
+      if (holdMs > 0) {
+        uiTimer.current = window.setTimeout(() => setUiVisible(false), holdMs)
+      }
+    },
+    [clearUiTimer],
+  )
+
+  const hideUi = useCallback(() => {
+    clearUiTimer()
+    setUiVisible(false)
+  }, [clearUiTimer])
+
+  // 只看用户意图：主动暂停 → 常驻显示；主动恢复 → 2 秒后隐去。
+  // 不用 state.playing 直接驱动，否则换条时的加载瞬间会被误判成暂停。
+  useEffect(() => {
+    clearUiTimer()
+    if (userPaused) {
+      setUiVisible(true)
+    } else {
+      uiTimer.current = window.setTimeout(() => setUiVisible(false), 2000)
+    }
+    return clearUiTimer
+  }, [userPaused, clearUiTimer])
+
+  useEffect(() => clearUiTimer, [clearUiTimer])
+
+
   /* 全视口背景（仅 T3+ 渲染） */
   useEffect(() => {
     setBackdrop(current?.coverUrl ?? null)
@@ -159,6 +207,23 @@ export function StreamPage() {
     return () => window.removeEventListener('keydown', onKey)
   }, [trail, state.playing, state.muted, activeSlot, pauseAll, playExclusive, setMuted, playback.keyboardEnabled])
 
+  /* 桌面：鼠标在画面上移动时临时显示 UI。
+     触控设备没有 hover，靠单点触发，不走这条。 */
+  useEffect(() => {
+    if (!window.matchMedia('(hover: hover)').matches) return
+    const stage = document.querySelector('.stage')
+    if (!stage) return
+    let last = 0
+    const onMove = () => {
+      const now = Date.now()
+      if (now - last < 400) return
+      last = now
+      showUi(3000)
+    }
+    stage.addEventListener('mousemove', onMove, { passive: true })
+    return () => stage.removeEventListener('mousemove', onMove)
+  }, [showUi])
+
   /* 滚轮：累计阈值 + 冷却，防触控板惯性一次切多条 */
   const wheel = useRef({ acc: 0, until: 0 })
   useEffect(() => {
@@ -204,11 +269,12 @@ export function StreamPage() {
 
       if (Math.abs(dy) > threshold || velocity > 0.45) {
         gestureConsumed.current = true
+        hideUi()
         if (dy < 0) trail.advance()
         else trail.retreat()
       }
     },
-    [trail],
+    [trail, hideUi],
   )
 
   /* 单击播放/暂停：桌面与移动端同一条路径 */
@@ -221,8 +287,13 @@ export function StreamPage() {
         gestureConsumed.current = false
         return
       }
-      if (state.playing) pauseAll()
-      else void playExclusive(activeSlot)
+      if (state.playing) {
+        pauseAll()
+        setUserPaused(true)
+      } else {
+        void playExclusive(activeSlot)
+        setUserPaused(false)
+      }
     },
     [state.playing, pauseAll, playExclusive, activeSlot],
   )
@@ -468,6 +539,7 @@ export function StreamPage() {
             video={current}
             index={trail.index}
             total={Math.max(trail.total, trail.index + 1)}
+            visible={uiVisible}
             controls={<PlaybackControls {...controlsProps} />}
           />
         </div>
