@@ -353,9 +353,19 @@ fun StreamScreen(
                         onScrubEnd = { scrubbing = false },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            // 距底 24dp：贴边会显得被屏幕切掉，太高压画面
                             .padding(horizontal = 20.dp)
-                            .padding(bottom = 24.dp)
+                            // ★ 必须和 StreamOverlay 里 PlaybackBar 的轨道中心对齐。
+                            //
+                            // 不对齐的话，按住迷你条拖动、完整叠层展开的那一瞬间，
+                            // 进度条会从一条位置跳到另一条位置 —— 视觉上是个断层，
+                            // 手感也跟着糊。
+                            //
+                            // 92dp 是量出来的：叠层 Column 的 16dp 底部内边距，
+                            // 加上控制行 48dp、间距 6dp、PlaybackBar 半高 22dp。
+                            // 迷你条这边是 76dp 内边距 + 32dp 热区的半高 16dp。
+                            //
+                            // 叠层布局若再调整，这个数要跟着改。
+                            .padding(bottom = MINI_BAR_BOTTOM)
                             .alpha(miniAlpha),
                     )
                 }
@@ -364,6 +374,16 @@ fun StreamScreen(
     }
 }
 
+
+/**
+ * 迷你进度条距底部的内边距。
+ *
+ * 目标是让它的轨道中心与 StreamOverlay 里 PlaybackBar 的轨道中心落在
+ * 同一条水平线上，这样展开完整叠层时进度条不会跳位置。
+ *
+ * 92dp（叠层轨道中心距安全区底）= 76dp（本内边距）+ 16dp（32dp 热区的半高）。
+ */
+private val MINI_BAR_BOTTOM = 76.dp
 
 /** 长按加速的倍率。2x 是移动端通行的做法，再高会显得急促。 */
 private const val HOLD_SPEED = 2f
