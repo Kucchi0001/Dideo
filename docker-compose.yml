@@ -3,7 +3,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: dideo:0.1.3
+    # 默认拉预构建镜像（GHCR）。想用 Docker Hub 就设 DIDEO_IMAGE=kucchi0001/dideo:0.1.3
+    # 本地源码构建则跑：DIDEO_IMAGE=dideo:0.1.3 docker compose build
+    image: ${DIDEO_IMAGE:-ghcr.io/kucchi0001/dideo:0.1.3}
     container_name: dideo
     # 静态 ffmpeg 镜像里没有 tini，用 docker 的 init 负责转发信号
     init: true

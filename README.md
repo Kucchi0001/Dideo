@@ -38,15 +38,28 @@ cp .env.example .env
 docker compose up -d
 ```
 
-镜像在 `ghcr.io/kucchi0001/dideo:0.1.3`，会自动拉取。`docker-compose.yml` 默认用这个地址；
-如果从源码构建，跑 `docker compose build` 再 `up`。
+镜像两处都有，内容完全相同：
+
+| 注册表 | 地址 | 说明 |
+|---|---|---|
+| GHCR | `ghcr.io/kucchi0001/dideo:0.1.3` | 默认，`docker-compose.yml` 用这个 |
+| Docker Hub | `kucchi0001/dideo:0.1.3` | 在 Docker Hub 能直接搜到 |
+
+```bash
+docker pull ghcr.io/kucchi0001/dideo:0.1.3      # 或
+docker pull kucchi0001/dideo:0.1.3
+```
+
+`docker-compose.yml` 默认拉 GHCR。想用 Docker Hub 就设环境变量
+`DIDEO_IMAGE=kucchi0001/dideo:0.1.3`；从源码构建则跑
+`DIDEO_IMAGE=dideo:0.1.3 docker compose build` 再 `up`。
 
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
 要换：改 `.env` 里的 `PVS_PORT`，然后 `docker compose up -d`。
 
 ### 最简 compose（可直接复制）
 
-镜像在 `ghcr.io`，无需预先导入 tar。面板（1Panel / 群晖 / Portainer）里新建编排时粘这一份：
+无需预先导入 tar。面板（1Panel / 群晖 / Portainer）里新建编排时粘这一份：
 
 ```yaml
 services:
