@@ -90,26 +90,50 @@ def main() -> int:
         # ── 4. 封面长边影响产物尺寸 ────────────────────────
         vids = call("/api/videos?limit=1")["items"]
         vid = vids[0]
-        call("/api/settings", "PUT", {"media": {"coverLongEdge": 320}})
-        call(f"/api/videos/{vid['id']}/cover", "POST")
 
         import time
 
+        def cover_width(video_id: int) -> int:
+            """读当前封面的 WebP 宽度，没有封面返回 0。"""
+            meta = call(f"/api/videos/{video_id}")
+            url = meta.get("coverUrl")
+            if not url:
+                return 0
+            req = urllib.request.Request(BASE + url)
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                blob = resp.read()
+            if blob[:4] != b"RIFF" or blob[12:16] != b"VP8 ":
+                return 0
+            return int.from_bytes(blob[26:28], "little") & 0x3FFF
+
+        # 先量一下旧封面，作为"有没有换过"的基线。
+        #
+        # 踩过的坑：原来只等 `coverUrl` 非空就继续，但扫描阶段可能已经
+        # 生成过封面，于是循环第一次就 break，量到的是**上一版设置**的产物
+        # （默认 coverLongEdge=720 → 竖屏视频宽度 406px），断言 <=400 就挂。
+        # 表现是 CI 时好时坏 —— 取决于扫描那次有没有顺手把封面生成出来。
+        width_before = cover_width(vid["id"])
+
+        call("/api/settings", "PUT", {"media": {"coverLongEdge": 320}})
+        call(f"/api/videos/{vid['id']}/cover", "POST")
+
+        # 生成是异步的（POST 只返回 {"queued": true}）。轮询到宽度真的变了为止；
+        # 万一新产物恰好和旧的一样宽，就靠超时兜底，那种情况断言本来也该失败。
+        width = width_before
         for _ in range(40):
             time.sleep(0.5)
-            fresh = call(f"/api/videos/{vid['id']}")
-            if fresh["coverUrl"]:
+            current = cover_width(vid["id"])
+            if current and current != width_before:
+                width = current
                 break
+        else:
+            width = cover_width(vid["id"])
 
-        req = urllib.request.Request(BASE + fresh["coverUrl"])
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            blob = resp.read()
-        width = int.from_bytes(blob[26:28], "little") if blob[:4] == b"RIFF" else 0
         results.append(
             show(
                 "coverLongEdge 真的改变产物宽度",
                 0 < width <= 400,
-                f"webp width={width}px bytes={len(blob)}",
+                f"webp width={width}px (原 {width_before}px)",
             )
         )
 
