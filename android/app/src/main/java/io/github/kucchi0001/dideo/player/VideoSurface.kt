@@ -104,9 +104,14 @@ fun VideoSurface(
         },
     )
 
-    // 播完回调：挂在池里的 player 上，页面销毁时摘掉
-    DisposableEffect(slot, video.id, attached) {
-        if (!attached) return@DisposableEffect onDispose { }
+    // 播完回调：挂在池里的 player 上，页面销毁时摘掉。
+    //
+    // ★ key 里**不能**放 attached。
+    //   踩过：加了之后页滑出视口 → listener 被移除，而视频正是在那段时间
+    //   播完的，onEnded 直接丢失；滑回来时 player 停在 STATE_ENDED，
+    //   playExclusive 只在 index 变化时才跑，于是永久黑屏。
+    //   监听器本身几乎零成本，挂着不碍事，不随可见性启停。
+    DisposableEffect(slot, video.id) {
         val player = pool.player(slot)
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {

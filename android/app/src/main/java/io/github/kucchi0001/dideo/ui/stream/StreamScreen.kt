@@ -1,6 +1,8 @@
 package io.github.kucchi0001.dideo.ui.stream
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import coil.compose.AsyncImage
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,11 +47,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +69,7 @@ import io.github.kucchi0001.dideo.player.VideoSurface
 import io.github.kucchi0001.dideo.ui.theme.DideoColors
 import io.github.kucchi0001.dideo.ui.theme.DideoMotion
 import io.github.kucchi0001.dideo.ui.theme.DideoRadius
+import io.github.kucchi0001.dideo.ui.widget.MiniProgressBar
 import io.github.kucchi0001.dideo.ui.widget.PlaybackBar
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -247,6 +254,13 @@ fun StreamScreen(
                                 }
                                 uiVisible = true
                             },
+                            // 长按 2x。只认这一页自己的槽，别去动别人的 player。
+                            onHoldStart = {
+                                pool.player(pool.slotFor(page)).setPlaybackSpeed(HOLD_SPEED)
+                            },
+                            onHoldEnd = {
+                                pool.player(pool.slotFor(page)).setPlaybackSpeed(1f)
+                            },
                             onEnded = { viewModel.advance() },
                         )
                     }
@@ -311,10 +325,48 @@ fun StreamScreen(
                         onScrubEnd = { scrubbing = false },
                     )
                 }
+
+                // ── 迷你进度条：完整叠层收起后留在底部的那一条 ──
+                //
+                // 挂载条件只看 userPaused：暂停时叠层常驻，这条没意义。
+                // 播放中始终挂载，用 alpha 淡入淡出 —— 如果用 AnimatedVisibility
+                // 在拖动开始时卸载，正在进行的拖动手势会被 cancel，用户拖到一半就断。
+                //
+                // enabled 与 alpha 反向：叠层展开时这条只做视觉残留，
+                // 触摸交给完整 UI 的进度条，避免底部 32dp 热区吃掉画面点击。
+                if (!userPaused) {
+                    val miniAlpha by animateFloatAsState(
+                        targetValue = if (uiVisible) 0f else 1f,
+                        animationSpec = tween(durationMillis = if (uiVisible) 140 else 260),
+                        label = "miniBarAlpha",
+                    )
+                    MiniProgressBar(
+                        player = player,
+                        // ★ 拖动期间必须保持 enabled。
+                        //
+                        // onScrubStart 会把 uiVisible 置 true，若 enabled 直接取
+                        // !uiVisible，pointerInput 的 key 变化会让它重建并立刻
+                        // return，正在进行的拖动被 cancel —— 表现为「拖一下进度
+                        // 跳了一段，但完整 UI 没保持」。加 scrubbing 兜住这一段。
+                        enabled = !uiVisible || scrubbing,
+                        onScrubStart = { scrubbing = true },
+                        onScrubEnd = { scrubbing = false },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            // 距底 24dp：贴边会显得被屏幕切掉，太高压画面
+                            .padding(horizontal = 20.dp)
+                            .padding(bottom = 24.dp)
+                            .alpha(miniAlpha),
+                    )
+                }
             }
         }
     }
 }
+
+
+/** 长按加速的倍率。2x 是移动端通行的做法，再高会显得急促。 */
+private const val HOLD_SPEED = 2f
 
 @Composable
 private fun VideoPage(
@@ -323,14 +375,62 @@ private fun VideoPage(
     pool: PlayerPool,
     attached: Boolean,
     onTap: () -> Unit,
+    onHoldStart: () -> Unit,
+    onHoldEnd: () -> Unit,
     onEnded: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(DideoColors.Void)
-            .pointerInput(Unit) {
-                detectTapGestures(onTap = { onTap() })
+            // 单击 / 长按自己识别，不用 detectTapGestures。
+            //
+            // 踩过的坑：原来用 `detectTapGestures(onTap, onLongPress)` 配一个
+            // 并行的 pointerInput 去盯抬手，结果 onLongPress 从不触发 ——
+            // 两个 pointerInput 在同一节点上互抢事件流。而 detectTapGestures
+            // 本身又不给「长按松手」的回调，拿不到 onHoldEnd，只能全自己来。
+            //
+            // 三条规则：
+            //   · 不消费 down，也不消费 move —— 纵向滑动必须留给 VerticalPager
+            //   · 按住超过 longPressTimeout 且没移动 → 长按加速，松手还原
+            //   · 没移动就抬起来 → 单击
+            // 单击 / 长按自己识别。
+            //
+            // 三条规则：
+            //   · 不消费 down，也不消费 move —— 纵向滑动必须留给 VerticalPager
+            //   · 按住超过 longPressTimeout 且没移动 → 长按加速，松手还原
+            //   · 没移动就抬起来 → 单击
+            .pointerInput(attached) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var moved = false
+
+                    val settledEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            if (change.positionChange().getDistance() > viewConfiguration.touchSlop) {
+                                moved = true
+                                break
+                            }
+                        }
+                        true
+                    }
+
+                    if (settledEarly == null) {
+                        // 长按成立：加速，然后盯到松手
+                        if (attached) onHoldStart()
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                        }
+                        if (attached) onHoldEnd()
+                    } else if (!moved) {
+                        onTap()
+                    }
+                }
             },
     ) {
         // 不占用播放器槽的页（滑动时 pager 临时组合到的远处页）只画封面。
