@@ -1,5 +1,8 @@
 package io.github.kucchi0001.dideo.ui.widget
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -47,6 +50,10 @@ import kotlinx.coroutines.isActive
  * @param enabled 完整叠层展开时传 false。此时这条只作为视觉残留淡出，
  *   必须让出触摸，否则底部 32dp 的热区会吃掉画面点击。
  */
+
+/** 进度采样间隔。动画补间时长与它对齐，两者必须一致。 */
+private const val POLL_MS = 120
+
 @Composable
 fun MiniProgressBar(
     player: ExoPlayer,
@@ -68,9 +75,25 @@ fun MiniProgressBar(
             if (!dragging) {
                 positionFrac = if (d > 0) (player.currentPosition.toFloat() / d) else 0f
             }
-            delay(500)
+            delay(POLL_MS.toLong())
         }
     }
+
+    // 用动画把 500ms 一格的采样补成连续的。
+    //
+    // 直接拿 positionFrac 画会明显「一块一块」：12 秒的视频上 500ms 是 4.2%，
+    // 眼睛看得很清楚。这里让目标值照旧 500ms 更新，动画在两次采样之间线性
+    // 插值，视觉上就顺了。
+    //
+    // tween 的时长和轮询间隔对齐，否则会出现「追不上」或者「提前到站」的抖动。
+    //
+    // 注意保留 State 对象本身（不是 by 解包）：在 Canvas 的 draw lambda 里读
+    // `.value`，只会触发重绘，不会让整个组件重组。
+    val animatedFrac = animateFloatAsState(
+        targetValue = positionFrac,
+        animationSpec = tween(durationMillis = POLL_MS, easing = LinearEasing),
+        label = "miniBarProgress",
+    )
 
     LaunchedEffect(positionFrac, pendingFrac) {
         val target = pendingFrac ?: return@LaunchedEffect
@@ -83,10 +106,12 @@ fun MiniProgressBar(
         }
     }
 
-    val shown = when {
+    // 拖动和「松手后等待 player 追上」的阶段必须直连真实值，
+    // 不能走动画 —— 否则手指拖到哪进度条慢半拍，手感是糊的。
+    val directFrac = when {
         dragging -> dragFrac
         pendingFrac != null -> pendingFrac!!
-        else -> positionFrac
+        else -> null
     }
 
     Box(
@@ -135,6 +160,8 @@ fun MiniProgressBar(
             },
     ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(32.dp)) {
+            // 在 draw 阶段读 State，避免每次动画帧都重组组件
+            val shown = directFrac ?: animatedFrac.value
             val cy = size.height / 2f
             val trackH = 2.dp.toPx()
             val radius = trackH / 2f
