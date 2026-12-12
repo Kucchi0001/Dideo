@@ -135,6 +135,15 @@ fun StreamScreen(
     // 拖动进度条时临时显示 UI
     var scrubbing by remember { mutableStateOf(false) }
 
+    /**
+     * 迷你进度条正在拖到哪。
+     *
+     * 拖动时这条会接管 PlaybackBar 的显示 —— 不然叠层展开之后，
+     * 用户手指在动、画面里那条粗进度条却显示 player 的旧位置，
+     * 看起来像拖动没反应。
+     */
+    var miniScrubFrac by remember { mutableStateOf<Float?>(null) }
+
     // index 变化时：装载当前槽 → 播放 → 按预加载策略收缩其余槽 → 重置暂停意图
     //
     // 这里显式 load 一次是必须的：VideoSurface 的 LaunchedEffect 以 (slot, video.id)
@@ -323,6 +332,7 @@ fun StreamScreen(
                         onNext = viewModel::advance,
                         onScrubStart = { scrubbing = true },
                         onScrubEnd = { scrubbing = false },
+                        overrideFraction = miniScrubFrac,
                     )
                 }
 
@@ -350,10 +360,15 @@ fun StreamScreen(
                         // 跳了一段，但完整 UI 没保持」。加 scrubbing 兜住这一段。
                         enabled = !uiVisible || scrubbing,
                         onScrubStart = { scrubbing = true },
-                        onScrubEnd = { scrubbing = false },
+                        onScrubFraction = { miniScrubFrac = it },
+                        onScrubEnd = {
+                            scrubbing = false
+                            miniScrubFrac = null
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(horizontal = 20.dp)
+
                             // ★ 必须和 StreamOverlay 里 PlaybackBar 的轨道中心对齐。
                             //
                             // 不对齐的话，按住迷你条拖动、完整叠层展开的那一瞬间，
@@ -366,7 +381,6 @@ fun StreamScreen(
                             //
                             // 叠层布局若再调整，这个数要跟着改。
                             .padding(bottom = MINI_BAR_BOTTOM)
-                            .alpha(miniAlpha),
                     )
                 }
             }
@@ -491,6 +505,7 @@ private fun StreamOverlay(
     onNext: () -> Unit,
     onScrubStart: () -> Unit,
     onScrubEnd: () -> Unit,
+    overrideFraction: Float? = null,
 ) {
     Box(
         modifier = Modifier
@@ -550,6 +565,7 @@ private fun StreamOverlay(
                 player = player,
                 onScrubStart = onScrubStart,
                 onScrubEnd = onScrubEnd,
+                overrideFraction = overrideFraction,
             )
 
             Row(

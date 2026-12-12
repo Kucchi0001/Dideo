@@ -54,12 +54,16 @@ import kotlinx.coroutines.isActive
 /** 进度采样间隔。动画补间时长与它对齐，两者必须一致。 */
 private const val POLL_MS = 120
 
+/** 拖动时 seek 的节流间隔。每帧 seek 会把解码器打爆。 */
+private const val SEEK_THROTTLE_MS = 80L
+
 @Composable
 fun MiniProgressBar(
     player: ExoPlayer,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onScrubStart: () -> Unit = {},
+    onScrubFraction: (Float) -> Unit = {},
     onScrubEnd: () -> Unit = {},
 ) {
     var duration by remember { mutableLongStateOf(0L) }
@@ -67,6 +71,7 @@ fun MiniProgressBar(
     var dragFrac by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
     var pendingFrac by remember { mutableStateOf<Float?>(null) }
+    var lastSeekAt by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(player) {
         while (isActive) {
@@ -143,6 +148,17 @@ fun MiniProgressBar(
                     onHorizontalDrag = { change, _ ->
                         if (duration <= 0) return@detectHorizontalDragGestures
                         dragFrac = (change.position.x / size.width).coerceIn(0f, 1f)
+
+                        // 把拖动位置广播出去 —— 叠层展开后由 PlaybackBar 显示。
+                        // 不广播的话，用户手指在动、画面里那条粗进度条却纹丝不动。
+                        onScrubFraction(dragFrac)
+
+                        // 顺带节流 seek，让画面也跟着走。不节流会把解码器打爆。
+                        val now = System.currentTimeMillis()
+                        if (now - lastSeekAt >= SEEK_THROTTLE_MS) {
+                            lastSeekAt = now
+                            player.seekTo((dragFrac * duration).toLong())
+                        }
                     },
                     onDragEnd = {
                         if (duration > 0) {

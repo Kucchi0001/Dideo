@@ -42,6 +42,7 @@ fun PlaybackBar(
     player: ExoPlayer,
     onScrubStart: () -> Unit = {},
     onScrubEnd: () -> Unit = {},
+    overrideFraction: Float? = null,
 ) {
     var duration by remember { mutableLongStateOf(0L) }
     var positionFrac by remember { mutableFloatStateOf(0f) }
@@ -74,6 +75,10 @@ fun PlaybackBar(
     }
 
     val shown = when {
+        // 外部（迷你进度条）正在拖的时候以它为准。
+        // 否则叠层展开的瞬间，这条会显示 player 的旧位置，
+        // 而用户的手指已经在别处了 —— 看着像拖动没反应。
+        overrideFraction != null -> overrideFraction
         dragging -> dragFrac
         pendingFrac != null -> pendingFrac!!
         else -> positionFrac
