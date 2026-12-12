@@ -1,6 +1,7 @@
 package io.github.kucchi0001.dideo.ui.stream
 
 import androidx.compose.animation.AnimatedVisibility
+import coil.compose.AsyncImage
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -32,6 +33,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -41,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -61,6 +64,7 @@ import io.github.kucchi0001.dideo.ui.theme.DideoColors
 import io.github.kucchi0001.dideo.ui.theme.DideoMotion
 import io.github.kucchi0001.dideo.ui.theme.DideoRadius
 import io.github.kucchi0001.dideo.ui.widget.PlaybackBar
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
@@ -212,10 +216,25 @@ fun StreamScreen(
                 ) { page ->
                     val video = state.trail.getOrNull(page)
                     if (video != null) {
+                        // 只有离当前页 ±1 的页才允许占用播放器槽。
+                        //
+                        // 槽位按 page % 3 分配，而 pager 在滑动过程中会临时
+                        // 组合更远的页 —— page + 2 在 mod 3 下正好等于 page - 1
+                        // 的槽，两页抢一个 player，谁最后绑定谁有画面，另一个黑。
+                        // 这就是回滑黑屏的根因。限死 ±1 之后，占用槽的页永远
+                        // 只有 3 个且互不冲突。
+                        //
+                        // ★ 这里必须用外部的 state.index，**不能读 pagerState**。
+                        //   在 VerticalPager 的 item 内容里读 pagerState.currentPage
+                        //   会造成循环依赖：currentPage 变 → item 重组 → 又去读
+                        //   currentPage，结果是 pager 完全滚不动（表现为滑动无反应、
+                        //   页码卡在原地）。这个坑踩过，注释留在这里。
+                        val attached = abs(page - state.index) <= 1
                         VideoPage(
                             video = video,
                             index = page,
                             pool = pool,
+                            attached = attached,
                             onTap = {
                                 val slot = pool.slotFor(pagerState.currentPage)
                                 val p = pool.player(slot)
@@ -302,6 +321,7 @@ private fun VideoPage(
     video: Video,
     index: Int,
     pool: PlayerPool,
+    attached: Boolean,
     onTap: () -> Unit,
     onEnded: () -> Unit,
 ) {
@@ -313,11 +333,23 @@ private fun VideoPage(
                 detectTapGestures(onTap = { onTap() })
             },
     ) {
+        // 不占用播放器槽的页（滑动时 pager 临时组合到的远处页）只画封面。
+        // 这些页不在视口里，但如果不垫底就会露出纯黑，滚动过程中容易看出闪。
+        if (!attached && video.coverUrl != null) {
+            AsyncImage(
+                model = video.coverUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+
         VideoSurface(
             slot = pool.slotFor(index),
             video = video,
             pool = pool,
             modifier = Modifier.fillMaxSize(),
+            attached = attached,
             onEnded = onEnded,
         )
     }

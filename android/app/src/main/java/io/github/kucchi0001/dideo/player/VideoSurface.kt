@@ -21,7 +21,7 @@ import io.github.kucchi0001.dideo.data.remote.Video
  * 症状：滑走再滑回来、或切去仓库/设置再切回播放页，视频区有概率全黑，
  * 进度条还在走。真机上必现，模拟器上概率性。
  *
- * 三个独立的原因叠在一起，缺一个都还会黑：
+ * 四个独立的原因叠在一起，缺一个都还会黑：
  *
  * 1. **SurfaceView 在滚动容器里会丢渲染**
  *    PlayerView 默认用 SurfaceView，它离开窗口时 Surface 被销毁，回来时
@@ -42,12 +42,24 @@ import io.github.kucchi0001.dideo.data.remote.Video
  *    不会有任何画面。
  *    → PlayerPool 在 load / playExclusive 里对 ENDED 做 seekTo(0)。
  *
+ * 4. **pager 组合的页数超过槽位数**
+ *    槽位按 `page % 3` 分配。VerticalPager 在滑动过程中除了可见的
+ *    ±1 页，还会短暂组合更远的页；`currentPage + 2` 在 mod 3 下正好
+ *    等于 `currentPage - 1` 的槽 —— 两个页共用一个 player，谁最后绑定
+ *    谁才有画面，另一个黑。
+ *    → 用 [attached] 控制：只有离当前位置足够近的页才允许绑定 player，
+ *      其余的只画封面。见 StreamScreen 里对 attached 的计算。
+ *
  * ── 关于 onRelease ────────────────────────────────────────────
  *
  * 解绑必须放在 AndroidView 的 onRelease 里，而不是 DisposableEffect 的
  * onDispose。后者在每次作用域结束时都会触发（pager 快速滑动时非常频繁），
  * 每次 player = null 都会释放解码器；而 onRelease 只在 view 真正被移除时
  * 调用一次，正好对应「这一页不需要了」的时机。
+ *
+ * @param attached 这一页是否允许占用播放器槽。为 false 时不绑定 player，
+ *   只保留一个空的 PlayerView（由调用方在下面垫封面）。滑动过程中
+ *   pager 会临时组合到更远的页，那些页不该去抢只有 3 个的播放器。
  */
 @Composable
 fun VideoSurface(
@@ -55,14 +67,18 @@ fun VideoSurface(
     video: Video,
     pool: PlayerPool,
     modifier: Modifier = Modifier,
+    attached: Boolean = true,
     onEnded: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val viewRef = remember { arrayOfNulls<PlayerView>(1) }
 
-    // 装载媒体：同一个 id 幂等，滑回来不会重新缓冲
-    LaunchedEffect(slot, video.id) {
-        pool.load(slot, video.id, video.streamUrl)
+    // 装载媒体：同一个 id 幂等，滑回来不会重新缓冲。
+    // 只有 attached 时才值得 prepare —— 不显示的页占着解码器纯属浪费。
+    LaunchedEffect(slot, video.id, attached) {
+        if (attached) {
+            pool.load(slot, video.id, video.streamUrl)
+        }
     }
 
     AndroidView(
@@ -71,22 +87,26 @@ fun VideoSurface(
             (LayoutInflater.from(context)
                 .inflate(R.layout.view_video_surface, null) as PlayerView).apply {
                 viewRef[0] = this
-                pool.bindView(slot, this)
+                if (attached) pool.bindView(slot, this)
             }
         },
         update = { view ->
-            // 统一走 bindView：内部会判断是否已绑过，并踢掉抢同一槽的上一个
-            pool.bindView(slot, view)
+            if (attached) {
+                pool.bindView(slot, view)
+            } else {
+                // 让出槽位：别的页可能正等着用这个 player 显示画面
+                pool.unbindView(slot, view)
+            }
         },
         onRelease = { view ->
-            // 只在 view 真正离开时解绑一次
             pool.unbindView(slot, view)
             viewRef[0] = null
         },
     )
 
     // 播完回调：挂在池里的 player 上，页面销毁时摘掉
-    DisposableEffect(slot, video.id) {
+    DisposableEffect(slot, video.id, attached) {
+        if (!attached) return@DisposableEffect onDispose { }
         val player = pool.player(slot)
         val listener = object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
