@@ -1,0 +1,26 @@
+# Android 的本地配置，每台机器不同，绝不入库
+local.properties
+
+# Gradle
+.gradle/
+build/
+app/build/
+
+# 构建产物
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# 签名：绝对不能进仓库
+*.jks
+*.keystore
+keystore.properties
+
+# IDE
+.idea/
+*.iml
+captures/
+
+# Kotlin
+.kotlin/

@@ -100,7 +100,47 @@ Dideo 只用 FFmpeg 做两件事：`ffprobe` 读元信息、`ffmpeg` 抽一帧�
 
 ---
 
-## 四、字体
+## 四、Android 客户端
+
+Android 端是独立构建的 APK，不随镜像分发，但同样是本项目的组成部分，依赖清单在此声明。
+
+### 进入 APK 的运行时依赖
+
+| 包 | 版本 | 许可证 | 项目地址 |
+|---|---|---|---|
+| androidX core-ktx | 1.13.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidX activity-compose | 1.9.2 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidX lifecycle (runtime-ktx / viewmodel-compose / runtime-compose) | 2.8.6 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidX navigation-compose | 2.8.2 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| androidX datastore-preferences | 1.1.1 | Apache-2.0 | https://developer.android.com/jetpack/androidx |
+| **androidX Media3**（exoplayer / datasource-okhttp / ui） | 1.4.1 | **Apache-2.0** | https://github.com/androidx/media |
+| Jetpack Compose（BOM 2024.09.03：ui / ui-graphics / material3 / material-icons-extended） | 1.7.x | Apache-2.0 | https://developer.android.com/jetpack/compose |
+| Kotlin Standard Library | 2.0.21 | Apache-2.0 | https://github.com/JetBrains/kotlin |
+| kotlinx-coroutines-android | 1.9.0 | Apache-2.0 | https://github.com/Kotlin/kotlinx.coroutines |
+| kotlinx-serialization-json | 1.7.3 | Apache-2.0 | https://github.com/Kotlin/kotlinx.serialization |
+| OkHttp（okhttp / logging-interceptor） | 4.12.0 | Apache-2.0 | https://github.com/square/okhttp |
+| **Coil**（coil-compose） | 2.7.0 | **Apache-2.0** | https://github.com/coil-kt/coil |
+
+### 仅构建期使用
+
+| 包 | 版本 | 许可证 |
+|---|---|---|
+| Android Gradle Plugin | 8.6.1 | Apache-2.0 |
+| Kotlin Compose Compiler Plugin | 2.0.21 | Apache-2.0 |
+| JUnit | 4.13.2 | EPL-1.0 |
+
+### 关于 Media3 / ExoPlayer
+
+Media3 是 AndroidX 的媒体播放库，Apache-2.0 许可，随 APK 以**库**的形式链接（不是独立可执行文件）。这与后端使用 LGPL 构建的 FFmpeg（独立二进制、子进程调用）是两种不同的分发形态，两者互不影响。
+
+Android 端**不包含** FFmpeg —— 视频解码全部交给设备自带的系统解码器（MediaCodec），因此 APK 只有约 65 MB（debug）/ 更小的 release 体积。
+
+### 图标字体
+
+Material Icons（`material-icons-extended`）以矢量资源形式随 Compose 一起打包，Apache-2.0。
+---
+
+## 五、字体
 
 **没有内嵌任何字体。** 界面使用操作系统自带的系统字体栈
 （`-apple-system`、`Segoe UI`、`Noto Sans CJK` 等），
@@ -110,7 +150,7 @@ Dideo 只用 FFmpeg 做两件事：`ffprobe` 读元信息、`ffmpeg` 抽一帧�
 
 ---
 
-## 五、图标与品牌资产
+## 六、图标与品牌资产
 
 - **界面图标**：lucide-react（ISC）。图标本身与代码同为 ISC。
 - **项目 Logo**：`frontend/public/brand/` 下的 Dideo 图标为本项目自有资产，
@@ -118,7 +158,7 @@ Dideo 只用 FFmpeg 做两件事：`ffprobe` 读元信息、`ffmpeg` 抽一帧�
 
 ---
 
-## 六、如何重新生成这份清单
+## 七、如何重新生成这份清单
 
 前端依赖的许可证字段直接从 `node_modules/*/package.json` 读取：
 
@@ -143,11 +183,11 @@ pip-licenses --format=markdown --with-urls
 FFmpeg 的实际构建标志：
 
 ```bash
-docker run --rm --entrypoint ffmpeg dideo:0.1.2 -hide_banner -buildconf
+docker run --rm --entrypoint ffmpeg dideo:0.1.3 -hide_banner -buildconf
 ```
 
 ---
 
-## 七、如果发现遗漏
+## 八、如果发现遗漏
 
 本项目以合规为先。若你发现上述清单有遗漏或描述有误，请提交 issue。

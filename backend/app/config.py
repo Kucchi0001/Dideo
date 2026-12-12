@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     app_password: str = ""
     media_workers: int = 1
     scan_on_start: bool = True
+    # mDNS 通告的端口。容器里实际监听 8000，但对外可能是映射后的端口，
+    # 所以单独给一个可覆盖项，默认与 PVS_PORT 一致。
+    advertise_port: int = 2400
     log_level: str = "info"
 
     cover_long_edge: int = 720

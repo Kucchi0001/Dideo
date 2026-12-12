@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  视频渲染视图。surface_type 必须是 texture_view，原因如下。
+
+  SurfaceView 在 VerticalPager / Crossfade 这类会反复 detach-attach 的容器里
+  有硬伤：它离开窗口时 Surface 会被销毁，回来时重建，但 ExoPlayer 的解码器
+  往往来不及重新绑定，表现为「视频区全黑但进度还在走」。
+
+  日志里能看到症状：SurfaceUtils 反复 connectToSurface(reconnect)，
+  以及 Codec2Client 报 setOutputSurface 设置 consumer usage 失败 (BAD_INDEX)。
+
+  TextureView 走普通 View 的绘制管线，不持有独立 Surface，所以没有这个问题。
+  代价是多一次纹理拷贝，在本项目的分辨率下可以忽略。
+
+  注意 surface_type 只能在构造时从 AttributeSet 读取，没有运行时 setter。
+  所以这份 XML 不是可选的：如果用代码 new PlayerView(context, 手造 AttributeSet)
+  去传这个属性，Media3 内部会把 AttributeSet 强转成 XmlBlock$Parser 而崩溃。
+-->
+<androidx.media3.ui.PlayerView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    app:surface_type="texture_view"
+    app:use_controller="false"
+    app:show_buffering="never"
+    app:resize_mode="fit" />

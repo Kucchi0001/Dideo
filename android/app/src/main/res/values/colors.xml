@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 与 tokens.css 的 color-void 对应。void 是 Java 保留字，资源名不能用 -->
+    <color name="bg_void">#FF050506</color>
+</resources>

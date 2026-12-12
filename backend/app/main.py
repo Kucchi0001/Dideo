@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -18,6 +19,9 @@ from app.workers.media_queue import media_queue
 
 log = logging.getLogger("pvs")
 
+# 登录端点本身必须在白名单里，否则「需要口令」时会陷入死锁：
+# 想登录 -> 被要求先登录 -> 永远登不上。
+# 实际路径是 /api/auth/login（router prefix 是 /api/auth）。
 PUBLIC_PREFIXES = ("/api/auth", "/covers", "/health", "/assets", "/favicon")
 
 
@@ -37,6 +41,13 @@ async def lifespan(app: FastAPI):
     media_queue.recover()
     media_queue.start()
 
+    # 局域网发现：失败也不影响服务（Docker bridge 下必然失败）。
+    # zeroconf 是同步库，直接调会阻塞事件循环 —— 实测会让 /health
+    # 在启动后 20 秒还没响应。丢进线程池，失败也不管。
+    from app.services.mdns import advertiser
+
+    await asyncio.to_thread(advertiser.start, settings.advertise_port)
+
     # 没有任何可用目录时不要触发扫描：那只会打出一段 traceback，
     # 真正的信息（哪个路径没挂上）已经在 ensure_roots 里说过了。
     if media_prefs().get("scanOnStart", True):
@@ -53,6 +64,7 @@ async def lifespan(app: FastAPI):
 
     yield
 
+    await asyncio.to_thread(advertiser.stop)
     media_queue.stop()
 
 
@@ -62,7 +74,7 @@ def create_app() -> FastAPI:
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
     )
 
-    app = FastAPI(title="Dideo", version="0.1.2", lifespan=lifespan)
+    app = FastAPI(title="Dideo", version="0.1.3", lifespan=lifespan)
 
     @app.middleware("http")
     async def auth_guard(request: Request, call_next):

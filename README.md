@@ -21,6 +21,11 @@
 
 ---
 
+## 客户端
+
+- **Web** —— 直接访问部署好的服务，无需额外安装
+- **Android** —— 原生客户端，手机与平板通用，见 [android/README.md](android/README.md)
+
 ## 快速开始（Docker）
 
 **用预构建镜像（推荐）**
@@ -31,7 +36,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-镜像在 `ghcr.io/kucchi0001/dideo:0.1.2`，会自动拉取。`docker-compose.yml` 默认用这个地址；
+镜像在 `ghcr.io/kucchi0001/dideo:0.1.3`，会自动拉取。`docker-compose.yml` 默认用这个地址；
 如果从源码构建，跑 `docker compose build` 再 `up`。
 
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
@@ -44,7 +49,7 @@ docker compose up -d
 ```yaml
 services:
   dideo:
-    image: ghcr.io/kucchi0001/dideo:0.1.2
+    image: ghcr.io/kucchi0001/dideo:0.1.3
     container_name: dideo
     init: true
     restart: unless-stopped
@@ -291,6 +296,7 @@ personal-video-stream/
 - 手动上传
 - 视频标题编辑的 UI 入口（API 已有 `PATCH /api/videos/{id}`）
 - 历史回看页面（`GET /api/history` 已有）
+- Android 端的后台播放与通知栏控制
 
 ## 许可证
 

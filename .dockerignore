@@ -10,3 +10,4 @@ videos2
 **/__pycache__
 **/*.pyc
 .env
+android/
