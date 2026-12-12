@@ -27,8 +27,8 @@ android {
         // 分区存储、包可见性、后台启动限制这些老坑。
         minSdk = 31
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 4
+        versionName = "0.1.4"
 
         // 依赖的 Web 版接口契约版本；与后端 /api/system 的 version 对齐时提示升级
         buildConfigField("String", "API_CONTRACT", "\"0.1\"")

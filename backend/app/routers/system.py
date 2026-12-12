@@ -15,7 +15,7 @@ from app.services.runtime import ApiError
 
 router = APIRouter(tags=["system"])
 
-VERSION = "0.1.3"
+VERSION = "0.1.4"
 API_VERSION = 1
 STARTED_AT = time.time()
 

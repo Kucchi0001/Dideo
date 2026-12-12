@@ -183,7 +183,7 @@ pip-licenses --format=markdown --with-urls
 FFmpeg 的实际构建标志：
 
 ```bash
-docker run --rm --entrypoint ffmpeg dideo:0.1.3 -hide_banner -buildconf
+docker run --rm --entrypoint ffmpeg dideo:0.1.4 -hide_banner -buildconf
 ```
 
 ---

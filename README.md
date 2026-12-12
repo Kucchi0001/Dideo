@@ -42,17 +42,17 @@ docker compose up -d
 
 | 注册表 | 地址 | 说明 |
 |---|---|---|
-| GHCR | `ghcr.io/kucchi0001/dideo:0.1.3` | 默认，`docker-compose.yml` 用这个 |
-| Docker Hub | `kucchi0001/dideo:0.1.3` | 在 Docker Hub 能直接搜到 |
+| GHCR | `ghcr.io/kucchi0001/dideo:0.1.4` | 默认，`docker-compose.yml` 用这个 |
+| Docker Hub | `kucchi0001/dideo:0.1.4` | 在 Docker Hub 能直接搜到 |
 
 ```bash
-docker pull ghcr.io/kucchi0001/dideo:0.1.3      # 或
-docker pull kucchi0001/dideo:0.1.3
+docker pull ghcr.io/kucchi0001/dideo:0.1.4      # 或
+docker pull kucchi0001/dideo:0.1.4
 ```
 
 `docker-compose.yml` 默认拉 GHCR。想用 Docker Hub 就设环境变量
-`DIDEO_IMAGE=kucchi0001/dideo:0.1.3`；从源码构建则跑
-`DIDEO_IMAGE=dideo:0.1.3 docker compose build` 再 `up`。
+`DIDEO_IMAGE=kucchi0001/dideo:0.1.4`；从源码构建则跑
+`DIDEO_IMAGE=dideo:0.1.4 docker compose build` 再 `up`。
 
 打开 **http://localhost:2400** —— 端口取 24fps（电影帧率），好记又不和 8080/3000 那堆常用端口撞车。
 要换：改 `.env` 里的 `PVS_PORT`，然后 `docker compose up -d`。
@@ -64,7 +64,7 @@ docker pull kucchi0001/dideo:0.1.3
 ```yaml
 services:
   dideo:
-    image: ghcr.io/kucchi0001/dideo:0.1.3
+    image: ghcr.io/kucchi0001/dideo:0.1.4
     container_name: dideo
     init: true
     restart: unless-stopped

@@ -74,7 +74,7 @@ def create_app() -> FastAPI:
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
     )
 
-    app = FastAPI(title="Dideo", version="0.1.3", lifespan=lifespan)
+    app = FastAPI(title="Dideo", version="0.1.4", lifespan=lifespan)
 
     @app.middleware("http")
     async def auth_guard(request: Request, call_next):
