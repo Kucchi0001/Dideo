@@ -226,8 +226,14 @@ jobs:
       # Docker Hub 只在发版时推（打 v* tag），main 上的普通提交只推 GHCR。
       # 原因：Docker Hub 对匿名拉取有速率限制，没必要为每个 commit 都占一份；
       # 而 GHCR 和 GitHub 集成、免密、无限制。
+      # 加 continue-on-error：secrets 没配时这一步会失败，
+      # 但它**不能**把后面的 GHCR 推送一起卡死。
+      # v0.1.4 首次打 tag 时就是这么翻的 —— Docker Hub 登录失败，
+      # 推导 tag / 构建 / 推送全部 skipped，连 GHCR 都没发出去。
       - name: 登录 Docker Hub
+        id: hub
         if: startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -241,9 +247,16 @@ jobs:
             VER="${GITHUB_REF_NAME#v}"
             echo "primary=${VER}" >> "$GITHUB_OUTPUT"
             echo "extra=ghcr.io/kucchi0001/dideo:latest" >> "$GITHUB_OUTPUT"
-            # Docker Hub 并行推同一组 tag，方便在 Hub 上被搜到
-            echo "hub_primary=kucchi0001/dideo:${VER}" >> "$GITHUB_OUTPUT"
-            echo "hub_extra=kucchi0001/dideo:latest" >> "$GITHUB_OUTPUT"
+            # Docker Hub 只在登录成功时才推 —— secrets 缺失时这一步会
+            # 输出空 tag，build-push-action 会自动忽略空行
+            if [[ "${{ steps.hub.outcome }}" == "success" ]]; then
+              echo "hub_primary=kucchi0001/dideo:${VER}" >> "$GITHUB_OUTPUT"
+              echo "hub_extra=kucchi0001/dideo:latest" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::Docker Hub 登录失败，本次只推 GHCR"
+              echo "hub_primary=" >> "$GITHUB_OUTPUT"
+              echo "hub_extra=" >> "$GITHUB_OUTPUT"
+            fi
           else
             echo "primary=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
             echo "extra=" >> "$GITHUB_OUTPUT"
