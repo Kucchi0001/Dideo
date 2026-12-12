@@ -20,12 +20,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -143,6 +145,9 @@ fun StreamScreen(
      * 看起来像拖动没反应。
      */
     var miniScrubFrac by remember { mutableStateOf<Float?>(null) }
+
+    /** 长按加速是否生效中 —— 只用来驱动中间那个 2× 提示 */
+    var holding by remember { mutableStateOf(false) }
 
     // index 变化时：装载当前槽 → 播放 → 按预加载策略收缩其余槽 → 重置暂停意图
     //
@@ -266,11 +271,41 @@ fun StreamScreen(
                             // 长按 2x。只认这一页自己的槽，别去动别人的 player。
                             onHoldStart = {
                                 pool.player(pool.slotFor(page)).setPlaybackSpeed(HOLD_SPEED)
+                                holding = true
                             },
                             onHoldEnd = {
                                 pool.player(pool.slotFor(page)).setPlaybackSpeed(1f)
+                                holding = false
                             },
                             onEnded = { viewModel.advance() },
+                        )
+                    }
+                }
+
+                // 长按加速提示。
+                //
+                // 长按只改播放速度，画面本身没有可感知的变化 —— 不给提示的话
+                // 用户会怀疑是不是没按到。放在中间偏上，是因为中间正下方
+                // 可能压着暂停指示（虽然两者互斥，但位置留着更稳）。
+                AnimatedVisibility(
+                    visible = holding,
+                    enter = fadeIn(animationSpec = tween(90)),
+                    exit = fadeOut(animationSpec = tween(160)),
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .offset(y = (-72).dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xA608080A))
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            text = "${HOLD_SPEED.toInt()}×",
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = DideoColors.Fg,
                         )
                     }
                 }
