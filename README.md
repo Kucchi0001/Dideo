@@ -2,13 +2,7 @@
 
 <p align="center"><img src="frontend/public/brand/logo-full.png" width="280" alt="Dideo" /></p>
 
-<p align="center">
-  <a href="https://github.com/Kucchi0001/Dideo/releases/latest"><img src="https://img.shields.io/github/v/release/Kucchi0001/Dideo?style=flat-square&color=E8A33D" alt="Release" /></a>
-  <a href="https://github.com/Kucchi0001/Dideo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kucchi0001/Dideo/ci.yml?style=flat-square&label=CI" alt="CI" /></a>
-  <a href="https://github.com/Kucchi0001/Dideo/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kucchi0001/Dideo/android.yml?style=flat-square&label=Android" alt="Android CI" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Kucchi0001/Dideo?style=flat-square&color=3DA35D" alt="License" /></a>
-  <a href="https://github.com/Kucchi0001/Dideo/releases"><img src="https://img.shields.io/github/downloads/Kucchi0001/Dideo/total?style=flat-square&color=4C8BF5" alt="Downloads" /></a>
-</p>
+<p align="center"><a href="https://github.com/Kucchi0001/Dideo/releases/latest"><img src="https://img.shields.io/github/v/release/Kucchi0001/Dideo?style=for-the-badge&labelColor=1B1B23&color=E8A33D" alt="Release"></a><a href="https://github.com/Kucchi0001/Dideo/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kucchi0001/Dideo/ci.yml?style=for-the-badge&labelColor=1B1B23&color=3DA35D&logo=githubactions&logoColor=white" alt="CI"></a><a href="https://github.com/Kucchi0001/Dideo/actions/workflows/android.yml"><img src="https://img.shields.io/github/actions/workflow/status/Kucchi0001/Dideo/android.yml?style=for-the-badge&labelColor=1B1B23&color=3DA35D&logo=android&logoColor=white" alt="Android"></a><a href="LICENSE"><img src="https://img.shields.io/github/license/Kucchi0001/Dideo?style=for-the-badge&labelColor=1B1B23&color=6E6B67" alt="License"></a><a href="https://github.com/Kucchi0001/Dideo/releases"><img src="https://img.shields.io/github/downloads/Kucchi0001/Dideo/total?style=for-the-badge&labelColor=1B1B23&color=4C8BF5" alt="Downloads"></a></p>
 
 <p align="center"><sub>Docker · Android 12+ · 单用户自托管 · 190 MB / linux-amd64</sub></p>
 
