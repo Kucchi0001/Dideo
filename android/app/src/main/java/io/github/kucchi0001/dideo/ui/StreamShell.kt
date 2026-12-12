@@ -426,6 +426,11 @@ private fun SideNavBody(current: Tab, onSelect: (Tab) -> Unit) {
     IslandSurface(
         shape = RoundedCornerShape(Island.SIDE_RADIUS),
         contentPadding = PaddingValues(vertical = 10.dp),
+        // 与顶部胶囊标签同一套配方：深底 + 半透明。
+        // 用 Island（#1B1B23）当底色再压低 alpha 会在亮视频上泛灰，
+        // 必须换成接近纯黑的 Void。
+        containerColor = DideoColors.Void,
+        alpha = Island.SIDE_ALPHA,
     ) {
         Column(
             modifier = Modifier.width(Island.SIDE_WIDTH),
